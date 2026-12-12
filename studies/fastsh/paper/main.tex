@@ -1,0 +1,168 @@
+\documentclass[12pt,letterpaper,oneside]{report}
+\usepackage[left=1.35in,right=1.05in,top=1in,bottom=1.08in,footskip=.47in]{geometry}
+\usepackage{amsmath,graphicx,booktabs,setspace,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{13283F}
+\definecolor{accent}{HTML}{00605F}
+\hypersetup{pdftitle={The Cost of a Shorter Tool Response},pdfauthor={Agent Tool Economics},colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent}
+\urlstyle{same}
+\setcounter{tocdepth}{0}
+\setcounter{secnumdepth}{1}
+\setlength{\parindent}{.27in}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\widowpenalty=10000 \clubpenalty=10000
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{\vspace*{2pt}{\noindent\sffamily\bfseries\color{accent}\small\MakeUppercase{\@chapapp}\enspace\thechapter\par}\vspace{5pt}{\noindent\LARGE\bfseries\color{ink}#1\par}\vspace{15pt}}
+\renewcommand{\@makeschapterhead}[1]{{\noindent\LARGE\bfseries\color{ink}#1\par}\vspace{15pt}}
+\makeatother
+\newcommand{\topic}[1]{\par\medskip\noindent{\bfseries\color{ink}#1.}\enspace}
+\newcommand{\front}[1]{\chapter*{#1}\phantomsection\addcontentsline{toc}{chapter}{#1}}
+\newcommand{\fastsh}{\texttt{fastsh}}
+\newcommand{\dollars}[1]{\text{\$}#1}
+\newcommand{\refurl}[2]{\href{#1}{#2}}
+\begin{document}
+\pagenumbering{roman}
+\thispagestyle{empty}
+\noindent{\sffamily\bfseries\small\color{accent}AGENT TOOL ECONOMICS\hfill STUDY 01 / FASTSH}
+\par\noindent{\color{accent}\rule{\linewidth}{1.1pt}}
+\vspace*{1.14in}
+\begin{flushleft}
+{\fontsize{33}{39}\selectfont\bfseries\color{ink}The Cost of a Shorter\\Tool Response\par}
+\vspace{.32in}
+{\Large\color{ink}Estimating token use, inference cost, and latency\\[5pt]in a Windows coding-agent workflow\par}
+\vfill
+{\large\bfseries Agent Tool Economics\par}
+\vspace{5pt}
+Independent research report \enspace / \enspace MaxMiksa\par
+\vspace{.35in}
+{\sffamily\small DECEMBER 13, 2026 \hfill WORKING PAPER 01 \enspace / \enspace VERSION 1.0}
+\end{flushleft}
+\clearpage
+\doublespacing
+\front{Abstract}
+A coding tool can return less text without reducing the cost of finishing a task. We examine that distinction using 129 sessions from one Windows installation of Codex. The observation window covers 28 hours and 59 minutes, not two complete days. Of 732.05 million classified tokens, 721.45 million were cached inputs. At standard API rates, this usage corresponds to \$438.54, not an observed payment.
+
+We reconstruct a native-shell alternative while holding the agent's decisions fixed. A central specification favors \fastsh{} by \$4.56. Changing the assumed density of missing output moves the estimate from a \$3.51 loss to a \$13.68 saving. Only 214 of 1,386 capped responses had recoverable text. The trace does not identify the sign of the net effect.
+
+A separate paired replay of 63 read-only batches found that version 1.4.3 returned 11.1\% more tokens than 1.4.2 in ordinary mode and exposed 13.5\% more numbered lines. In 14 host-level comparisons against a native runner, a typical search was faster with \fastsh{}, but the cumulative margin was 120 milliseconds. No comparison measured completed-task quality. We release the numerical records, a synthetic replay, and a protocol for testing cost per accepted task.
+\par\smallskip\noindent\textbf{Keywords:} coding agents, prompt caching, paired replay, counterfactual cost.
+\clearpage
+\begin{singlespace}
+\tableofcontents
+\begingroup\let\clearpage\relax
+\setcounter{tocdepth}{1}
+\vspace{.32in}
+\listoftables
+\vspace{.25in}
+\listoffigures
+\setcounter{tocdepth}{0}
+\endgroup
+\end{singlespace}
+\clearpage\pagenumbering{arabic}
+\chapter{What counts as a saving?}
+Suppose a search returns only the first half of a function. The shorter response costs less on that turn. If the omitted half contains the return statement the agent needs, the next turn can cost more than the first one saved. A compression ratio cannot distinguish a useful omission from an interrupted read.
+
+This study began with a practical choice: whether to retain a command runner in a developer's default agent configuration. The runner, \fastsh{}, can execute several commands together, handle some work in process, and reduce output before returning it to the host \cite{fast}. The alternative is not an agent that prints every file in full. Native tools can also limit output and issue concurrent reads.
+
+\topic{Questions}How large is the observed usage ledger? How sensitive is a reconstructed native comparison to missing text, output budgets, and cache reuse? Does the release change the amount of visible information, and does a faster command translate into a shorter wait?
+
+\topic{Contribution}We distinguish a ledger, a conditional model, and two experiments. We report the estimand that each can support. In particular, neither a version comparison nor a native-shell microbenchmark estimates the cost of completing an entire development task.
+
+\clearpage
+\section{Prior work and the unit of analysis}
+Mytkowicz and colleagues show that apparently innocuous choices can bias systems measurements \cite{bias}. Here the choice of measurement boundary changes the practical interpretation: the same search has a runner-reported time and a longer time observed by its caller. Comparing an internal time on one side with a caller time on the other would give a misleading speedup.
+
+Kalibera and Jones distinguish repetition within a run from replication at higher levels \cite{rigor}. A query executed four times is still one query. Our paired resampling therefore retains all repetitions of a case together. An additional level remains unresolved: cases share projects, one machine, and one operator.
+
+Task benchmarks such as SWE-bench evaluate proposed changes against executable criteria \cite{swe}. We adopt that principle in our prospective protocol. Our trace lacks an independent acceptance test for each task. We therefore decline to treat successful execution of a command as successful delivery of a task.
+
+\topic{Why cache accounting matters}Prompt caching can reuse a common prefix \cite{cache}. A token returned today can contribute to multiple later input counts. The same mechanism amplifies useful compression and redundant status text. Aggregate cache counters do not tell us which individual tokens survived, so prefix persistence must remain an assumption.
+
+\chapter{Evidence and sampling}
+We used the half-open interval from December 12, 2026, 00:00 to December 13, 04:59, UTC+08:00. The research conversation was excluded. The unit for inclusion was the active turn model, \texttt{gpt-6.3-astra}, rather than a thread's final model. Thirty primary threads and 99 delegated threads contributed 218 turns. These are not 129 independent users or tasks.
+
+\begin{table}[ht]
+\centering\singlespacing
+\caption{Evidence sources and their inferential limits}
+\smallskip
+\begin{tabular}{@{}p{1.45in}rp{3.35in}@{}}
+\toprule
+Source & Count & What it supports\\\midrule
+Usage events & 7,940 & Classified usage and a price conversion\\
+Batch returns & 3,850 & A fixed-behavior output simulation\\
+Host pairs & 14 & Caller latency for seven selected searches\\
+Version cases & 63 & Read-only behavior under matched budgets\\
+Synthetic settings & 27 & A portable test of the replay procedure\\\bottomrule
+\end{tabular}
+\end{table}
+
+We deduplicated usage by turn identifier and cumulative token count, and tool records by call identifier. We used the last reported usage increment, not the sum of cumulative snapshots. Shared histories, partial turns, and counter resets could defeat these keys. Three records totaling 41,720 tokens lacked a usable category breakdown and were excluded from price conversion.
+
+A response signature identified 4,924 likely \fastsh{} returns, including 3,850 containing a batch summary. Only the latter enter the output substitution. Nonbatch activity remains in the ledger but is not assigned a benefit.
+
+\clearpage
+\section{Availability is selective}
+We identified 1,386 capped returns. Temporary overflow files were considered usable only when a single completed batch could be matched and its size reconciled with the recorded byte count after the per-job delimiter adjustment. This left 214 matched returns and 1,172 missing originals. Even a matched file represents the runner's saved text, not guaranteed raw native output.
+
+The median original size was 2,308 bytes in the matched group and 3,689 bytes among missing records. Treating the surviving sample as a random cross-section would ignore a substantial size difference. The model uses each missing record's own byte count, but this cannot correct for unobserved differences in language or formatting.
+
+\topic{Cost of approximation}On the 214 matched cases, applying the imputation rule instead of using the text gives a mean absolute error of 642 tokens before imposing a native cap. This is an in-sample diagnostic, not validation on unseen data. Averages can conceal much larger errors in long build logs.
+
+\topic{Privacy boundary}The public records contain numeric measurements and experiment labels. They omit source code, account balances, commands, thread identifiers, project names, and time-ordered conversations. Sorting the historical batch rows removes their original order. The released data support independent arithmetic checks, not reconstruction of the original projects. Appendix A distinguishes these forms of reproducibility.
+
+\chapter{An accounting model}
+Write $I$ for reported input, $K$ for its cached subset, and $O$ for output including reported reasoning. Let $F=I-K$. Standard rates in dollars per million tokens are $(8,0.40,40)$ for $(F,K,O)$ \cite{price}. No classified event in this window exceeded the short-context threshold or recorded cache writes. We assume standard processing, not a priority tier.
+\begin{equation}
+ C(F,K,O)=10^{-6}(8F+0.40K+40O).
+\end{equation}
+For any quantity $X$, define $\Delta X=X_{\rm native}-X_{\rm fastsh}$. Positive values mean savings. Cost is linear in the three categories, but not in their unweighted sum. An output token carries the price of 100 cached input tokens.
+
+\begin{table}[ht]
+\centering\singlespacing
+\caption{Observed classified usage and API-equivalent value}
+\smallskip
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+December & Fresh & Cached & Output & USD\\\midrule
+12 & 5,717,996 & 456,876,544 & 1,290,661 & 280.12\\
+13 (partial) & 2,847,771 & 264,571,008 & 745,146 & 158.42\\\midrule
+Total & 8,565,767 & 721,447,552 & 2,035,807 & 438.54\\\bottomrule
+\end{tabular}
+\end{table}
+
+The total is a list-price conversion. It is neither a subscription invoice nor the cost of \fastsh{} alone. It includes work with no detected batch activity. Cached input accounts for 98.83\% of input tokens and about two thirds of the converted value.
+
+\clearpage
+\section{Constructing the native alternative}
+For each batch return $i$, let $x_i$ be its observed body length and $y_i$ the length after removing timing markers and replacing echoed commands and overflow hints with short labels. We estimate text lengths with \texttt{o200k\_base} \cite{tokenizer}; these estimates do not replace provider usage counters. Across all batches, $x_i$ sums to 2,676,662 and $y_i$ to 2,254,118. The difference is not automatically waste: status messages can guide recovery.
+
+Let $B_i$ denote the original byte count, $J_i$ the number of jobs, $h=112.33$ the estimated bytes of formatting per job, and $\rho$ tokens per byte. We approximate native text before capping as
+\begin{equation}
+L_i=\begin{cases}
+ y_i &\text{if not capped},\\
+ \text{cleaned saved length} &\text{if matched},\\
+ \max\{y_i,\operatorname{round}[\rho(B_i-hJ_i)]\} &\text{otherwise}.
+\end{cases}
+\end{equation}
+We fixed $h$ and three density values from an earlier 198-return subset of the same window. The 214 matched records are not an independent validation set. The original precision is retained in the analysis script.
+
+The central specification averages $\min(L_i,b)$ over a cap distribution $p_b$ derived from 269 snippets referencing the native executor. Of these, 237 were assigned 10,000 tokens, usually because a literal limit was not found. Snippets can define wrappers rather than execute them. This proxy does not recover actual budgets for matched commands.
+
+\clearpage
+\section{Reuse and break-even behavior}
+Define $d_i=\sum_b p_b\min(L_i,b)-x_i$. For the first usage event at or after a return, take its input size as the initial prefix length. Count later events in the same thread until cached input falls more than 1,024 tokens below that length. Call this count $r_i$. The tolerance is a modeling choice, not a claim about cache internals. A similar prefix length need not imply identical content.
+
+We attribute rule text and candidate tool-discovery calls to the runner. The resulting overhead vector is $(H_F,H_K,H_O)=(142{,}203,7{,}082{,}456,2{,}570)$. Rule tokens are charged once per observed thread and treated as cached on subsequent requests. Discovery outputs are counted as fresh inputs, their generation as output, and subsequent reads of both as cached inputs. Attribution may overcharge shared setup or miss runtime wrapping.
+
+Let $g$ be additional generated tokens per batch beyond these identified costs, and $\lambda$ the fraction of modeled reuse retained. We count each additional generated token again once as input, an explicit scenario assumption.
+\begin{align}
+\Delta F &= \sum_i(d_i-g)-H_F,\\
+\Delta K &= \lambda\left[\sum_i r_i(d_i-g)-H_K\right],\\
+\Delta O &= -H_O-ng,\qquad n=3{,}850.
+\end{align}
+We hold task quality, agent decisions, concurrency, and cache boundaries fixed. These assumptions rule out effects such as an avoided follow-up turn. Consequently, this is an accounting exercise, not a causal estimator of adoption.
+
+\input{findings}
+\input{backmatter}
+\end{document}

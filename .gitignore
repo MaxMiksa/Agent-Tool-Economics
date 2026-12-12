@@ -1,0 +1,15 @@
+private/
+build/
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.toc
+*.out
+*.lof
+*.lot
+*.synctex*
+*.exe
+*.jsonl
+*.sqlite*
+.env

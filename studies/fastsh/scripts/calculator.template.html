@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Tool Economics | fastsh sensitivity</title>
+<style>
+body{margin:4vw auto;max-width:920px;padding:0 20px;background:#f4f6f4;color:#172f42;font:17px/1.52 system-ui}h1{font: bold clamp(30px,5vw,48px)/1.15 Georgia;margin:20px 0}header{color:#00635d;letter-spacing:.14em;font-weight:700;font-size:14px}section{background:white;padding:22px;border:1px solid #c8d5d6;border-radius:10px;margin:20px 0}form,section{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:20px}label{display:block;font-weight:600}input,select,button{width:100%;padding:9px;font:inherit;box-sizing:border-box;background:white;color:inherit;border:1px solid #829ba2;border-radius:5px}button{background:#00635d;color:white;cursor:pointer}b{font-size:28px;display:block;font-variant-numeric:tabular-nums}.gain{color:#00635d}.loss{color:#a34219}summary{cursor:pointer}a{color:#00635d}footer{margin-top:26px}
+</style>
+<header>AGENT TOOL ECONOMICS &nbsp; / &nbsp; STUDY 01</header>
+<h1>When does a shorter response pay?</h1>
+<p>Change one assumption at a time. Positive values favor fastsh. These are simulated differences, not payments or independently observed savings.</p>
+<section aria-live="polite"><div>USD saved<b id="cost"></b></div><div>Net tokens saved<b id="tokens"></b></div><div>Cached input saved<b id="cached"></b></div></section>
+<form id="controls">
+<label>Native cap · tokens<select id="cap"><option value="-1">Observed snippet mix</option><option value="0">Same selected content</option><option>1000</option><option>2000</option><option>4000</option><option>10000</option></select></label>
+<label>Missing text · tokens / byte<select id="density"><option value="0.2585682201240366">Lower · 0.259</option><option selected value="0.2964162005643911">Central · 0.296</option><option value="0.3378616207466944">Higher · 0.338</option></select></label>
+<label>Reuse retained · percent<input type="number" id="reuse" min="0" max="100" value="100"></label>
+<label>Extra generated tokens / return<input type="number" id="extra" value="0" step="any"></label>
+<label>Setup attributed · percent<input type="number" id="share" value="100" min="0" max="100"></label>
+<button type="reset">Reset assumptions</button></form>
+<p id="note"></p>
+<details><summary>Where do these numbers come from?</summary>
+<p>3,850 response rows, including 214 matched and 1,172 missing overflow records. The native comparator averages caps from 269 snippets. This holds behavior fixed. New model turns, retries, quality changes and elapsed time are not inferred.</p>
+<p>USD = (8 × fresh input + 0.40 × cached input + 40 × output) / 1,000,000. Each extra generated token is also charged once as new input and on subsequent modeled reads. Negative extra tokens represent less generation.</p></details>
+<footer>Frozen history · December 12–13, 2026 · <a href="https://github.com/MaxMiksa/Agent-Tool-Economics/tree/main/studies/fastsh">Paper and methods</a></footer>
+<script>
+const [rows,limits,setup]=/*DATA*/;
+const elem=id=>document.getElementById(id),v=id=>Number(elem(id).value);
+function compute(limit,density,reuse,extra,share){
+ let [fresh,hit,out]=setup.map(x=>-x*share);
+ const count=limits.reduce((a,r)=>a+r[1],0);
+ let slope=0;
+ for(const [x,y,b,j,z,n] of rows){
+  const full=z>=0?z:b?Math.max(y,Math.round((b-112.33333333333333*j)*density)):y;
+  const alternative=limit<0?limits.reduce((a,[cap,freq])=>a+Math.min(cap,full)*freq,0)/count:limit===0?y:Math.min(limit,full);
+  let diff=alternative-x-extra;
+  fresh+=diff;hit+=n*diff;out-=extra;slope+=48+.4*n*reuse;
+ }
+ hit*=reuse;
+ let usd=(fresh*8+hit*.4+out*40)/1e6;
+ return [usd,fresh+hit+out,hit,extra+usd*1e6/slope];
+}
+function update(){
+ if(!elem('controls').checkValidity())return;
+ const [cost,tokens,cached,limit]=compute(v('cap'),v('density'),v('reuse')/100,v('extra'),v('share')/100);
+ for(let [id,x] of Object.entries({cost,tokens,cached})){
+  elem(id).textContent=id==='cost'?x.toFixed(2):Math.round(x).toLocaleString('en-US');
+  elem(id).className=x<0?'loss':'gain';
+ }
+ elem('note').textContent='Break-even: '+limit.toFixed(2)+' additional generated tokens per return. The model favors fastsh below that threshold.';
+}
+elem('controls').oninput=update;
+elem('controls').onreset=()=>setTimeout(update,0);
+update();
+</script></html>

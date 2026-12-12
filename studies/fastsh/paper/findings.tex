@@ -1,0 +1,120 @@
+\chapter{How the estimate changes sign}
+The central model saves 81,261 fresh and 10,038,962 cached input tokens but adds 2,570 output tokens. The net, 10,117,653 tokens, is 1.36\% of the simulated native total. More than 99\% of the net token difference is cached. In dollar terms, the fresh, cached, and generated components contribute approximately $+0.650$, $+4.016$, and $-0.103$. At full modeled reuse this gives \$4.56 against a simulated \$443.10 baseline, or 1.03\%.
+
+\begin{table}[ht]
+\centering\singlespacing
+\caption{One-way sensitivity of modeled savings}
+\smallskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Assumption & Million tokens & USD\\\midrule
+Lower density (0.259) & $-6.739$ & $-3.51$\\
+Central density (0.296) & $10.118$ & $4.56$\\
+Higher density (0.338) & $29.193$ & $13.68$\\\midrule
+Half of estimated reuse & $5.098$ & $2.56$\\
+No repeated cache charges & $0.079$ & $0.55$\\\bottomrule
+\end{tabular}
+\end{table}
+
+The density scenarios use empirical quartiles, not quantiles of an estimated treatment effect. Without modeled reuse, seven eighths of the dollar saving disappears. A further 12.83 generated tokens per return would exhaust the central margin under the accounting convention of Chapter 3. We did not observe this incremental generation rate. It is a threshold, not evidence that the model crossed it.
+
+\clearpage
+\section{The comparator sets the result}
+A native runner returning 2,000 tokens per call produces a different answer from one returning 4,000. Figure~\ref{fig:caps} holds the workload and all other central assumptions fixed. The top bar instead gives both runners the same selected content, with shorter metadata on the native side. It isolates a formatting disadvantage, not the cost of an actual replacement system.
+\begin{figure}[ht]
+\centering\singlespacing
+\includegraphics[width=.97\linewidth]{figures/caps.pdf}
+\caption[Native output policies and modeled cost]{Savings under alternative native output policies. Negative values favor native execution. The four numeric caps are tokens per response, not bytes.}
+\label{fig:caps}
+\end{figure}
+
+Two failure modes point in opposite directions. A tight native cap might cause more follow-up reads, making the runner look worse in this simulation than in practice. Conversely, native commands could return shorter, more focused excerpts than the approximation assumes. No ordering of these scenarios establishes equal task quality.
+
+\chapter{Two timing boundaries}
+\section{Host-level measurements}
+Seven short, single-file searches were selected from historical commands with local files still available. Each ran once in each order through the host, using native execution and a one-job \fastsh{} batch. The historical check compared trimmed result bodies after removing framing. The fourteen pairs agreed. The caller clock included dispatch and return handling but not the next model turn.
+
+\begin{figure}[ht]
+\centering\singlespacing
+\includegraphics[width=.98\linewidth]{figures/native.pdf}
+\caption[Seven searches in two orders]{Paired caller latency. Within each query, the upper bar ran native first; positive differences favor \fastsh{}. The negative observation in Q4 is retained.}
+\label{fig:host}
+\end{figure}
+
+Median caller time was 478 versus 775.5 ms, although the median runner-reported times were 5 versus 143.5 ms. These clocks cover different work. The difference of caller medians is not the median paired difference.
+
+\clearpage
+\section{What the long observation changes}
+The runner won 12 of 14 comparisons. Nevertheless, the two totals were 10.830 and 10.950 seconds. One 4.020-second return, compared with 0.756 seconds for its native counterpart, accounts for most of the gap between typical and aggregate behavior. We cannot locate the delay within the tool, host, or operating system.
+
+Removing one entire query at a time, with both orderings, produces mean paired savings between $-42.75$ and $+258.33$ ms. Thus even the direction of the sample mean depends on query composition. The two orders were blocked rather than randomized. A trend during the run could be confounded with order.
+
+\topic{Why summing calls fails}A task may launch several searches while a build is running. If the build takes longer than all searches and gates the next action, shortening a search need not shorten the task. For a dependency graph $G$ with paths $\mathcal P(G)$ and durations $t_v$, a simplified completion model is
+\begin{equation}
+ T(G)=\max_{p\in\mathcal P(G)}\sum_{v\in p}t_v .
+\end{equation}
+The appropriate comparison is $T(G_{\rm native})-T(G_{\rm fastsh})$, allowing the graph itself to change. The logs do not reveal the unchosen graph. We therefore report no aggregate hours saved.
+
+\chapter{A paired release comparison}
+\topic{Design}We compared Windows x86-64 builds 1.4.2 and 1.4.3 \cite{release}. The new release changed how long responses are framed by content type. We selected distinct, successful historical batches of simple file reads or searches whose files remained on disk. The resulting 63 cases came from five working directories; 59 began with \texttt{slice}. We used current files, not historical checkouts. This is a local replay, not a rerun of the original agent.
+
+Two persistent MCP processes received the same commands. The first version alternated by case and repetition. Each case ran four times per mode per version, for $63\times4\times2\times2=1{,}008$ calls. Ordinary mode preceded compact mode. Recorded byte limits were used where available; otherwise we fixed 16,000 bytes. We normalized time markers and overflow filenames before counting text. The clock covered writing a request through reading its response line, excluding JSON decoding and tokenization.
+
+\begin{table}[ht]
+\centering\singlespacing
+\caption{Ordinary-mode replay, with four repetitions per case}
+\smallskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & 1.4.2 & 1.4.3\\\midrule
+Tokens per 63-case pass & 72,895.5 & 81,008.0\\
+Numbered lines per pass & 4,448.5 & 5,047.0\\
+Capped / flagged failures per pass & 43 / 1 & 43 / 1\\
+Median round trip (ms) & 1.049 & 0.905\\
+Mean round trip (ms) & 1.931 & 2.055\\
+95th percentile (ms) & 7.003 & 8.102\\\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{More visible lines, not necessarily more value}
+In ordinary mode, 1.4.3 returned 11.1\% more tokens and 13.5\% more numbered lines. Numbered lines per thousand tokens increased from 61.0 to 62.3. This proxy cannot distinguish a decisive line from an irrelevant match. Case 47 had failure markers under both versions and remains in the analysis.
+
+\begin{figure}[ht]
+\centering\singlespacing
+\includegraphics[width=.97\linewidth]{figures/changes.pdf}
+\caption[Changes in response size by case]{Per-case change from 1.4.2 to 1.4.3. Of 63 batches, 14 shrank, 20 were unchanged, and 29 grew. Blank central ranks represent ties.}
+\end{figure}
+
+We resampled whole paired cases 10,000 times with replacement, averaging repetitions within case and recomputing the ratio of summed tokens. The middle 95\% of ordinary-mode changes spanned $+5.8$ to $+16.7$\%. This describes sensitivity to the selected cases, not uncertainty for all developers. Shared files and directories may make this range too narrow.
+
+\clearpage
+\section{Checks against an alternative workload}
+With compact mode enabled, the two token totals per pass were 72,890 and 81,008. Endpoint behavior was similar: the median fell from 0.964 to 0.869 ms while the mean rose from 1.872 to 2.071 ms. Neither movement, measured here inside an isolated client, explains the seconds-long observation in the separate host experiment.
+
+Our open fixture generates a 240-line file and exercises three byte limits, three read lengths, and three command shapes. The 27 settings include repeated search-only commands because read length does not change a plain search. We treat these settings as a procedure check, not 27 independent workloads. Across 432 calls the ordinary-mode token ratio increased by only 1.6\%, compared with 11.1\% in the historical selection. The fixture cannot stand in for the private source trees.
+
+\topic{Replication boundary}An exploratory pass before freezing the measurement files also found about 11\% more tokens. Exact lengths differ because the archived pass used an isolated temporary path and a fresh run. We use only the archived pass for the release tables. We do not combine the initial exploration and replication as independent evidence.
+
+\topic{Release decision}The version comparison measures response size at fixed budgets. It does not tell us how many subsequent reads an agent would avoid. Applying the percentage to every historical token, especially existing cache hits, would mix units and overstate the effect. No release-wide dollar forecast is supported.
+
+\chapter{Implications and limitations}
+The most useful next measurement is whether the next model action repeats a read to recover omitted evidence. A tool can expose the original size, selected lines, and omitted ranges without echoing source text into telemetry. A host can then measure follow-up reads locally. Matching by overlapping file range alone is insufficient: sometimes the second read is deliberate verification.
+
+\topic{For maintainers}We recommend reporting response bytes, estimated text tokens, and follow-up requests separately. A reproducible comparison would hold the command and byte budget fixed, vary the framing policy, and check whether a required fact remains visible. Distinguishing status metadata from body content would also make alternative output policies easier to compare.
+
+\topic{For users}A median speedup matters when a person repeatedly waits on a serial operation. A lower mean cost per accepted task matters when many agents share a budget. Our measurements do not justify replacing one objective with the other.
+
+\topic{Scope}The trace was selected after a user questioned an installed tool. It is a convenience sample with substantial delegation and shared context. No agent was randomly assigned to use or avoid the tool. The selected cases exclude missing files and most failure modes. Workload composition, altered files, cache state, and developer preferences limit transfer.
+
+\clearpage
+\section{Conclusion}
+The observed ledger is large, but its size does not create a control group. Most of its token count reflects repeated input. In the central simulation, an apparent ten-million-token saving amounts to \$4.56. Plausible changes to the imputation rule reverse its sign.
+
+The strongest release-specific result is narrower. Under identical read budgets, the newer runner returned more numbered lines and more text on this set of cases. The proportion of capped responses did not change. Whether an agent can finish with fewer turns is a separate question.
+
+For this workload, the economically relevant endpoint is the total cost of attempts divided by the number of accepted results. That quantity remains unmeasured. Appendix B specifies how a future study could estimate it without treating a failed task as cheap simply because it stopped early.
+
+\topic{Research status}This independent working paper is not a degree submission, an institutional endorsement, or a peer-reviewed finding. The analysis is exploratory. No new paid agent trials were commissioned for this report.
+
+\topic{Disclosure}The operator used the tool in ordinary development. Codex assisted with analysis, programming, and drafting. No maintainer review is implied. Public records contain measurement summaries rather than private conversation text; numerical reproduction and independent replication have different limits.

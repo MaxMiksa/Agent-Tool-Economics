@@ -1,0 +1,43 @@
+\appendix
+\chapter{Reproduction and data access}
+The public repository is \href{https://github.com/MaxMiksa/Agent-Tool-Economics}{MaxMiksa/Agent-Tool-Economics}. Run the following from \texttt{studies/fastsh}, using Python 3.11 or later:
+\begin{singlespace}
+\begin{verbatim}
+python scripts/analyze.py
+python scripts/figures.py
+tectonic paper/main.tex
+\end{verbatim}
+\end{singlespace}
+The first command uses only the standard library. It recomputes the price conversion, scenario grid, leave-one-query-out diagnostic, and paired bootstrap. The remaining commands require PyMuPDF and a LaTeX distribution. The supplied PDF was built using Tectonic 0.17.0. The random seed is 20261213.
+
+The replay ran on Windows x86-64, build 26300, with Python 3.11.9 and \texttt{tiktoken} 0.12.0. The public synthetic generator accepts two local executables and issues only local MCP requests. Timings depend on machine load and process state. No project files are required for this fixture.
+
+The historical extraction script requires access to the operator's private logs and recovered temporary files. It emits numeric summaries, not the underlying tasks. Its reconstruction can change as files expire. The original host stopwatch pairs were transcribed to a numeric table; the timed host itself is not packaged. Public readers can recompute all reported comparisons from the frozen tables without that host.
+
+\chapter{Prospective evaluation protocol}
+\textbf{Status: proposed, not run or preregistered.} Sample 30 tasks before observing their outcomes: five retrieval, four architecture, four diagnosis, four implementation, three refactoring, three build and test, three long-log interpretation, two documentation, and two Windows operations. Define a reference answer or executable acceptance test for each before allocation.
+
+Compare native execution, 1.4.2 with the original rules, and 1.4.3 under original, short, and optional-use policies. Use identical initial checkouts, prompts, model settings, wall-time limits, and tool permissions. Randomize order within task and balance cold and warm starts. Isolate writable state. Record policy assignment even if the agent elects not to call the tool. Blind reviewers to assignment where feasible.
+
+For arm $a$, include all attempted tasks in the numerator and let $Y_{aj}$ indicate acceptance:
+\begin{equation}
+ \operatorname{CostPerAcceptance}_a =
+ \frac{\sum_j C_{aj}}{\sum_j Y_{aj}} .
+\end{equation}
+Report the ratio as undefined when no task passes. Report acceptance rates separately, with elapsed time to acceptance, timeouts, and total spending. Resample by task, not by invocation. Set stopping rules, the smallest useful effect, the quality margin, and a spending ceiling before data collection. A pilot should determine whether 30 tasks suffice; this is not a power calculation.
+
+\clearpage
+\begin{singlespace}
+\phantomsection\addcontentsline{toc}{chapter}{Bibliography}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{10pt}
+\bibitem{fast} QwinkleTee and contributors. \emph{fastsh: Windows command runner for coding agents}. Version 1.4.2. 2026. \href{https://github.com/QwinkleTee/fastsh/tree/v1.4.2}{Source tree at the release tag}.
+\bibitem{bias} T. Mytkowicz, A. Diwan, M. Hauswirth, and P. F. Sweeney. “Producing wrong data without doing anything obviously wrong!” In \emph{Proceedings of ASPLOS XIV}, pp. 265--276. ACM, 2009. \href{https://doi.org/10.1145/1508244.1508275}{doi:10.1145/1508244.1508275}.
+\bibitem{rigor} T. Kalibera and R. Jones. “Rigorous benchmarking in reasonable time.” In \emph{Proceedings of ISMM}, pp. 63--74. ACM, 2013. \href{https://doi.org/10.1145/2464157.2464160}{doi:10.1145/2464157.2464160}.
+\bibitem{swe} C. E. Jimenez et al. “SWE-bench: Can language models resolve real-world GitHub issues?” In \emph{International Conference on Learning Representations}, 2024. \href{https://arxiv.org/abs/2310.06770}{arXiv:2310.06770}.
+\bibitem{cache} OpenAI. \emph{Prompt caching}. API documentation. Accessed December 13, 2026. \href{https://developers.openai.com/api/docs/guides/prompt-caching/}{Official guide}.
+\bibitem{price} OpenAI. \emph{GPT-6.3 Astra: Model and pricing}. Standard short-context rates, accessed December 13, 2026. \href{https://developers.openai.com/api/docs/models/gpt-6.3-astra}{Model reference}.
+\bibitem{tokenizer} OpenAI. \emph{tiktoken}, version 0.12.0. \href{https://github.com/openai/tiktoken/tree/0.12.0}{Software release}.
+\bibitem{release} QwinkleTee and contributors. \emph{fastsh 1.4.3}. 2026. \href{https://github.com/QwinkleTee/fastsh/compare/v1.4.2...v1.4.3}{Version comparison}; \href{https://github.com/QwinkleTee/fastsh/commit/af7ba3f1a46e97e36d7a4c460fcab6ea8ca2dd37}{content-typed framing change}.
+\end{thebibliography}
+\end{singlespace}
