@@ -2,6 +2,8 @@
 
 **Does a tool lower the cost of an accepted result, or just shorten a response?**
 
+> Rather than proving a mathematical theorem, this report documents how Max Kong models and analyzes data from his own use of AI tools to assess whether agent tools save time and money.
+
 This project studies tools used by AI agents. It separates observed usage, replay measurements, and model-dependent estimates. The distinction matters when faster commands do not shorten the critical path or a shorter response causes an extra turn.
 
 ## Study 01 · fastsh on Windows
