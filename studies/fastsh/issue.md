@@ -1,19 +1,13 @@
-Thanks for building fastsh. Could we measure whether the new output framing helps an agent **avoid a second read**, alongside how many bytes it sends?
+Thanks for building fastsh. I’ve been using it with Codex on Windows, and I wanted to share a few observations from my own setup.
 
-I compared 1.4.2 and 1.4.3 on Windows x86-64 using 63 read-only batches drawn from my Codex history. Each pair used the same files, commands and byte limits. I alternated which binary ran first, with four repetitions per mode and version (1,008 local MCP calls). The sample is slice-heavy: 59 of 63 batches began with `slice`.
+I started [Agent Tool Economics](https://github.com/MaxMiksa/Agent-Tool-Economics) because I wanted to understand how the tools I use affect the time and money I spend on everyday coding tasks. With fastsh, I was curious how much of the benefit of shorter command output carries over to a full session, where Codex can reuse cached context or read a file again.
 
-| Ordinary mode, average per 63-case pass | 1.4.2 | 1.4.3 |
-| --- | ---: | ---: |
-| Estimated response tokens | 72,895.5 | 81,008 |
-| Lines starting with a line number and colon | 4,448.5 | 5,047 |
-| Capped responses | 43 | 43 |
+Here’s what I found:
 
-**The newer version returned 11.1% more tokens but exposed 13.5% more numbered lines.** That could be a worthwhile trade. Neither count tells us whether the agent received the fact it needed. A public synthetic fixture produced a much smaller token difference (+1.6%), so I would not generalize the 11.1% figure.
+- **Token use:** I replayed 63 read-only batches from my history with the same byte limits. In ordinary mode, 1.4.3 returned 11.1% more estimated tokens than 1.4.2, but also showed 13.5% more numbered lines. Most batches were file reads.
+- **Cost:** Across 129 sessions, my model estimated that fastsh saved about USD 4.56 compared with a simulated native shell workflow. Different assumptions about missing output ranged from USD 3.51 in extra cost to USD 13.68 in savings, so I couldn’t tell whether I actually saved money.
+- **Time:** In 14 paired searches, median wait time was 478 ms with fastsh and 776 ms with the native runner. One slow fastsh call left just 120 ms of savings across all 14 pairs. I didn’t measure whole-task completion time.
 
-I also examined 129 sessions on one installation. A fixed-behavior model gave a $4.56 saving against a simulated native alternative, but changing how missing text was estimated moved the result from a $3.51 loss to a $13.68 saving. Only 214 of 1,386 capped returns had recoverable text. **This is not a measured billing reduction or a controlled task-level comparison.** In a separate seven-query host test, median latency favored fastsh, but the total difference was just 120 ms over 14 pairs.
+I wrote up the details with help from Codex. I’m sharing them here simply as a reference from one user’s workflow.
 
-Would you be open to a small benchmark that puts a required line near a budget boundary and reports (1) whether that line survives, (2) how many follow-up reads it takes to recover it, and (3) total response tokens through recovery? This seems complementary to #109: the question here is how to evaluate framing policies, not how to assign priority to a job.
-
-[Working paper](https://github.com/MaxMiksa/Agent-Tool-Economics/blob/main/studies/fastsh/paper/main.pdf) · [Numeric records and limitations](https://github.com/MaxMiksa/Agent-Tool-Economics/tree/main/studies/fastsh/data) · [Offline analysis and public replay](https://github.com/MaxMiksa/Agent-Tool-Economics/tree/main/studies/fastsh)
-
-The original projects and conversation text are private. The numerical analysis runs without a model or account. I used Codex to help with the analysis and writing. Corrections to the baseline or the interpretation of the framing change would be especially welcome.
+[Report (PDF)](https://github.com/MaxMiksa/Agent-Tool-Economics/blob/main/studies/fastsh/paper/main.pdf) · [Anonymized data](https://github.com/MaxMiksa/Agent-Tool-Economics/tree/main/studies/fastsh/data) · [Analysis and replay scripts](https://github.com/MaxMiksa/Agent-Tool-Economics/tree/main/studies/fastsh/scripts)
